@@ -144,6 +144,9 @@ export default function App() {
   const [keyStatus, setKeyStatus] = useState<{ ok: boolean; message: string } | null>(null);
 
   const [health, setHealth] = useState<HealthStatus | null>(null);
+  const [recaptchaToken, setRecaptchaToken] = useState<string | null>(null);
+  const recaptchaRef = useRef<HTMLDivElement>(null);
+  const recaptchaWidgetId = useRef<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<AnalysisResult | null>(null);
@@ -159,6 +162,42 @@ export default function App() {
       })
       .catch(() => {});
   }, []);
+
+  // Load and render Google reCAPTCHA v2 widget when enabled
+  useEffect(() => {
+    const siteKey = health?.recaptcha_site_key;
+    if (!health?.recaptcha_enabled || !siteKey) return;
+
+    const renderWidget = () => {
+      const g = (window as unknown as {
+        grecaptcha?: {
+          render: (el: HTMLElement, opts: Record<string, unknown>) => number;
+          reset: (id?: number) => void;
+        };
+      }).grecaptcha;
+
+      if (!g || !recaptchaRef.current || recaptchaWidgetId.current !== null) return;
+      recaptchaWidgetId.current = g.render(recaptchaRef.current, {
+        sitekey: siteKey,
+        theme: theme === "dark" ? "dark" : "light",
+        callback: (token: string) => setRecaptchaToken(token),
+        "expired-callback": () => setRecaptchaToken(null),
+      });
+    };
+
+    const existingScript = document.getElementById("recaptcha-script");
+    if (!existingScript) {
+      (window as unknown as { onRecaptchaLoad?: () => void }).onRecaptchaLoad = renderWidget;
+      const script = document.createElement("script");
+      script.id = "recaptcha-script";
+      script.src = "https://www.google.com/recaptcha/api.js?onload=onRecaptchaLoad&render=explicit";
+      script.async = true;
+      script.defer = true;
+      document.head.appendChild(script);
+    } else {
+      renderWidget();
+    }
+  }, [health?.recaptcha_enabled, health?.recaptcha_site_key, theme]);
 
   const isKeyConfigured = Boolean(savedApiKey.trim() || health?.has_gemini_env_key);
 
@@ -266,6 +305,11 @@ export default function App() {
       return;
     }
 
+    if (health?.recaptcha_enabled && !recaptchaToken) {
+      setError("Please complete the reCAPTCHA checkbox first.");
+      return;
+    }
+
     setLoading(true);
     setError(null);
 
@@ -278,6 +322,7 @@ export default function App() {
           provider: "gemini",
           api_key: savedApiKey.trim() || null,
           max_pages: maxPages,
+          recaptcha_token: recaptchaToken,
         }),
       });
       const data = await res.json();
@@ -291,6 +336,14 @@ export default function App() {
       setError(err instanceof Error ? err.message : "Unexpected error.");
     } finally {
       setLoading(false);
+      if (health?.recaptcha_enabled) {
+        setRecaptchaToken(null);
+        const g = (window as unknown as { grecaptcha?: { reset: (id?: number) => void } })
+          .grecaptcha;
+        if (g && recaptchaWidgetId.current !== null) {
+          g.reset(recaptchaWidgetId.current);
+        }
+      }
     }
   }
 
@@ -484,6 +537,12 @@ export default function App() {
               </button>
             </div>
           </form>
+
+          {health?.recaptcha_enabled && (
+            <div className="mt-3 flex justify-center sm:justify-start">
+              <div ref={recaptchaRef} />
+            </div>
+          )}
 
           {error && (
             <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200">

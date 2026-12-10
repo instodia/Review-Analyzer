@@ -60,4 +60,6 @@ export interface AnalysisResult {
 export interface HealthStatus {
   status: string;
   has_gemini_env_key: boolean;
+  recaptcha_enabled?: boolean;
+  recaptcha_site_key?: string | null;
 }

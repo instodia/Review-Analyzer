@@ -65,6 +65,7 @@ class AnalyzeUrlRequest(BaseModel):
     api_key: Optional[str] = None
     model: Optional[str] = None
     max_pages: int = Field(default=3, ge=1, le=10)
+    recaptcha_token: Optional[str] = None
 
 
 class AnalyzeManualRequest(BaseModel):

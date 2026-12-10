@@ -1,7 +1,8 @@
 import os
 import re
-from typing import List
+from typing import List, Optional
 
+import httpx
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -35,11 +36,39 @@ app.add_middleware(
 
 @app.get("/api/health")
 def health_check():
+    site_key = os.getenv("RECAPTCHA_SITE_KEY", "").strip()
+    secret_key = os.getenv("RECAPTCHA_SECRET_KEY", "").strip()
     return {
         "status": "ok",
         "has_gemini_env_key": bool(os.getenv("GEMINI_API_KEY", "").strip()),
         "has_openai_env_key": bool(os.getenv("OPENAI_API_KEY", "").strip()),
+        "recaptcha_enabled": bool(site_key and secret_key),
+        "recaptcha_site_key": site_key if (site_key and secret_key) else None,
     }
+
+
+async def _verify_recaptcha(token: Optional[str]) -> None:
+    secret_key = os.getenv("RECAPTCHA_SECRET_KEY", "").strip()
+    if not secret_key:
+        return
+    if not token or not token.strip():
+        raise HTTPException(status_code=400, detail="Please complete the reCAPTCHA verification.")
+
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.post(
+                "https://www.google.com/recaptcha/api/siteverify",
+                data={"secret": secret_key, "response": token.strip()},
+            )
+            data = resp.json()
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"reCAPTCHA check error: {exc}") from exc
+
+    if not data.get("success"):
+        raise HTTPException(
+            status_code=403,
+            detail="reCAPTCHA verification failed. Please complete the checkbox again.",
+        )
 
 
 @app.post("/api/test-key")
@@ -55,6 +84,8 @@ def test_key(req: TestKeyRequest):
 
 @app.post("/api/analyze-url", response_model=AnalysisResult)
 async def analyze_url(req: AnalyzeUrlRequest):
+    await _verify_recaptcha(req.recaptcha_token)
+
     try:
         product, reviews = await scrape_flipkart_reviews(req.url, max_pages=req.max_pages)
     except ScraperBlockedError as exc:
