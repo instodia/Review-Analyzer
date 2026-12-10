@@ -494,25 +494,25 @@ export default function App() {
             </span>
           </div>
 
-          <form onSubmit={handleAnalyzeUrl} className="flex flex-col gap-2.5 sm:flex-row sm:gap-3">
-            <input
-              type="text"
-              inputMode="url"
-              required
-              value={url}
-              onChange={(e) => {
-                const val = e.target.value;
-                const extracted = extractFlipkartUrl(val);
-                setUrl(extracted && val !== extracted ? extracted : val);
-              }}
-              placeholder="Paste Flipkart product link..."
-              className="flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 transition focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700/90 dark:bg-slate-950/90 dark:text-white dark:placeholder-slate-500 dark:focus:bg-slate-950 sm:px-4"
-            />
-            <div className="flex gap-2.5">
+          <form onSubmit={handleAnalyzeUrl} className="space-y-3">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:gap-3">
+              <input
+                type="text"
+                inputMode="url"
+                required
+                value={url}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  const extracted = extractFlipkartUrl(val);
+                  setUrl(extracted && val !== extracted ? extracted : val);
+                }}
+                placeholder="Paste Flipkart product link..."
+                className="flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 transition focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700/90 dark:bg-slate-950/90 dark:text-white dark:placeholder-slate-500 dark:focus:bg-slate-950 sm:px-4"
+              />
               <select
                 value={maxPages}
                 onChange={(e) => setMaxPages(Number(e.target.value))}
-                className="flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-xs text-slate-800 focus:border-blue-500 focus:outline-none dark:border-slate-700/90 dark:bg-slate-950/90 dark:text-slate-200 sm:flex-none sm:text-sm"
+                className="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-xs text-slate-800 focus:border-blue-500 focus:outline-none dark:border-slate-700/90 dark:bg-slate-950/90 dark:text-slate-200 sm:text-sm"
                 title="Review pages to fetch"
               >
                 <option value={1}>~10 reviews</option>
@@ -521,10 +521,19 @@ export default function App() {
                 <option value={5}>~50 reviews</option>
                 <option value={10}>~100 reviews</option>
               </select>
+            </div>
+
+            <div className="flex flex-col items-center justify-end gap-3 sm:flex-row">
+              {health?.recaptcha_enabled && (
+                <div className="flex justify-center">
+                  <div ref={recaptchaRef} />
+                </div>
+              )}
+
               <button
                 type="submit"
                 disabled={loading}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-500 disabled:opacity-50 sm:flex-none sm:px-5"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-500 disabled:opacity-50 sm:w-auto"
               >
                 {loading ? (
                   <>
@@ -540,12 +549,6 @@ export default function App() {
               </button>
             </div>
           </form>
-
-          {health?.recaptcha_enabled && (
-            <div className="mt-3 flex justify-center sm:justify-start">
-              <div ref={recaptchaRef} />
-            </div>
-          )}
 
           {error && (
             <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200">
