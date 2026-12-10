@@ -497,21 +497,6 @@ export default function App() {
               <Link2 className="h-4 w-4 text-blue-600 dark:text-blue-400" />
               Flipkart Product Link
             </span>
-
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium sm:px-2.5 sm:py-1 sm:text-xs ${
-                health?.status === "ok"
-                  ? "bg-emerald-50 text-emerald-700 dark:bg-slate-800/90 dark:text-emerald-400"
-                  : "bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400"
-              }`}
-            >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  health?.status === "ok" ? "bg-emerald-500 dark:bg-emerald-400" : "bg-rose-500"
-                }`}
-              />
-              {health?.status === "ok" ? "Online" : "Offline"}
-            </span>
           </div>
 
           <form onSubmit={handleAnalyzeUrl} className="space-y-3">
