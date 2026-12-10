@@ -3,6 +3,8 @@ import { flushSync } from "react-dom";
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
+  ClipboardPaste,
   Download,
   ExternalLink,
   Eye,
@@ -350,6 +352,24 @@ export default function App() {
     }
   }
 
+  async function handlePasteOrClear() {
+    if (url.trim().length > 0) {
+      setUrl("");
+      setError(null);
+      return;
+    }
+
+    try {
+      const text = await navigator.clipboard.readText();
+      if (!text.trim()) return;
+      const extracted = extractFlipkartUrl(text);
+      setUrl(extracted || text.trim());
+      setError(null);
+    } catch {
+      setError("Clipboard access denied. Please paste the link manually.");
+    }
+  }
+
   function handleExportCsv() {
     if (!result) return;
     const header = ["ID", "Rating", "Sentiment", "Title", "Body", "Author", "Date", "Verified"];
@@ -496,31 +516,50 @@ export default function App() {
 
           <form onSubmit={handleAnalyzeUrl} className="space-y-3">
             <div className="flex flex-col gap-2.5 sm:flex-row sm:gap-3">
-              <input
-                type="text"
-                inputMode="url"
-                required
-                value={url}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  const extracted = extractFlipkartUrl(val);
-                  setUrl(extracted && val !== extracted ? extracted : val);
-                }}
-                placeholder="Paste Flipkart product link..."
-                className="flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 transition focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700/90 dark:bg-slate-950/90 dark:text-white dark:placeholder-slate-500 dark:focus:bg-slate-950 sm:px-4"
-              />
-              <select
-                value={maxPages}
-                onChange={(e) => setMaxPages(Number(e.target.value))}
-                className="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-xs text-slate-800 focus:border-blue-500 focus:outline-none dark:border-slate-700/90 dark:bg-slate-950/90 dark:text-slate-200 sm:text-sm"
-                title="Review pages to fetch"
-              >
-                <option value={1}>~10 reviews</option>
-                <option value={2}>~20 reviews</option>
-                <option value={3}>~30 reviews</option>
-                <option value={5}>~50 reviews</option>
-                <option value={10}>~100 reviews</option>
-              </select>
+              <div className="relative flex-1">
+                <input
+                  type="text"
+                  inputMode="url"
+                  required
+                  value={url}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    const extracted = extractFlipkartUrl(val);
+                    setUrl(extracted && val !== extracted ? extracted : val);
+                  }}
+                  placeholder="Paste Flipkart product link..."
+                  className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2.5 pl-3.5 pr-10 text-sm text-slate-900 placeholder-slate-400 transition focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700/90 dark:bg-slate-950/90 dark:text-white dark:placeholder-slate-500 dark:focus:bg-slate-950 sm:pl-4"
+                />
+                <button
+                  type="button"
+                  onClick={handlePasteOrClear}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                  aria-label={url.trim() ? "Clear link" : "Paste link"}
+                  title={url.trim() ? "Clear" : "Paste from clipboard"}
+                >
+                  {url.trim() ? (
+                    <X className="h-4 w-4" />
+                  ) : (
+                    <ClipboardPaste className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+
+              <div className="relative sm:w-44">
+                <select
+                  value={maxPages}
+                  onChange={(e) => setMaxPages(Number(e.target.value))}
+                  className="w-full cursor-pointer appearance-none rounded-xl border border-slate-300 bg-slate-50 py-2.5 pl-3.5 pr-9 text-xs font-medium text-slate-800 transition hover:border-slate-400 focus:border-blue-500 focus:outline-none dark:border-slate-700/90 dark:bg-slate-950/90 dark:text-slate-200 dark:hover:border-slate-600 sm:text-sm"
+                  title="Number of reviews to analyze"
+                >
+                  <option value={1}>~10 reviews</option>
+                  <option value={2}>~20 reviews</option>
+                  <option value={3}>~30 reviews</option>
+                  <option value={5}>~50 reviews</option>
+                  <option value={10}>~100 reviews</option>
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-400" />
+              </div>
             </div>
 
             <div className="flex flex-col items-center justify-end gap-3 sm:flex-row">
