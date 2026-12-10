@@ -339,8 +339,8 @@ async def scrape_flipkart_reviews(url: str, max_pages: int = 3) -> Tuple[Product
 
         if _is_blocked_html(initial_resp.text, initial_resp.status_code):
             raise ScraperBlockedError(
-                "Flipkart blocked automated access (anti-bot / CAPTCHA / 403). "
-                "You can paste reviews directly or try Demo Mode instead."
+                f"Flipkart blocked automated access from the server IP (HTTP {initial_resp.status_code}). "
+                "Cloud/datacenter IPs like Vercel are often blocked by Flipkart."
             )
 
         resolved_url = str(initial_resp.url)
@@ -369,7 +369,7 @@ async def scrape_flipkart_reviews(url: str, max_pages: int = 3) -> Tuple[Product
                 if page == 1 and not all_reviews:
                     raise ScraperBlockedError(
                         f"Flipkart blocked the reviews page (HTTP {resp.status_code} on {page_url}). "
-                        "Use 'Paste Reviews' or 'Try Demo' to analyze reviews."
+                        "Cloud/datacenter IPs like Vercel are often blocked by Flipkart."
                     )
                 break
 
