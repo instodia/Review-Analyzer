@@ -1,4 +1,5 @@
 import json
+import os
 import re
 from typing import Any, List, Optional, Tuple
 from urllib.parse import parse_qs, urlparse, urlunparse
@@ -323,17 +324,39 @@ def _parse_reviews_from_soup(soup: BeautifulSoup, page_num: int) -> List[ReviewI
     return reviews
 
 
+async def _fetch_page(
+    client: httpx.AsyncClient, url: str, scraper_api_key: str
+) -> Tuple[httpx.Response, str]:
+    """Fetch a URL directly or via ScraperAPI when SCRAPER_API_KEY is configured."""
+    if scraper_api_key:
+        resp = await client.get(
+            "https://api.scraperapi.com",
+            params={
+                "api_key": scraper_api_key,
+                "url": url,
+                "country_code": "in",
+            },
+            timeout=httpx.Timeout(35.0),
+        )
+        final_url = resp.headers.get("sa-final-url") or url
+        return resp, final_url
+
+    resp = await client.get(url)
+    return resp, str(resp.url)
+
+
 async def scrape_flipkart_reviews(url: str, max_pages: int = 3) -> Tuple[ProductInfo, List[ReviewItem]]:
     normalized = _normalize_flipkart_url(url)
+    scraper_api_key = os.getenv("SCRAPER_API_KEY", "").strip()
 
     async with httpx.AsyncClient(
         headers=DEFAULT_HEADERS,
         follow_redirects=True,
-        timeout=httpx.Timeout(18.0),
+        timeout=httpx.Timeout(25.0),
     ) as client:
         # Resolve short links (dl.flipkart.com, fkrt.it, etc.)
         try:
-            initial_resp = await client.get(normalized)
+            initial_resp, resolved_url = await _fetch_page(client, normalized, scraper_api_key)
         except httpx.RequestError as exc:
             raise ScraperError(f"Network error reaching Flipkart: {exc}") from exc
 
@@ -343,7 +366,6 @@ async def scrape_flipkart_reviews(url: str, max_pages: int = 3) -> Tuple[Product
                 "Cloud/datacenter IPs like Vercel are often blocked by Flipkart."
             )
 
-        resolved_url = str(initial_resp.url)
         reviews_base_url, canonical_product_url = _build_reviews_url(resolved_url, page=1)
 
         initial_soup = BeautifulSoup(initial_resp.text, "lxml")
@@ -358,7 +380,7 @@ async def scrape_flipkart_reviews(url: str, max_pages: int = 3) -> Tuple[Product
         for page in range(1, max_pages + 1):
             page_url, _ = _build_reviews_url(resolved_url, page=page)
             try:
-                resp = await client.get(page_url)
+                resp, _ = await _fetch_page(client, page_url, scraper_api_key)
                 last_status = resp.status_code
             except httpx.RequestError as exc:
                 if page == 1 and not all_reviews:
