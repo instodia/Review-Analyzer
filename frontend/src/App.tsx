@@ -293,9 +293,12 @@ export default function App() {
   async function handleAnalyzeUrl(e: React.FormEvent) {
     e.preventDefault();
     const extracted = extractFlipkartUrl(url);
-    const targetUrl = (extracted || url).trim();
-    if (!targetUrl) return;
-    if (extracted && extracted !== url) {
+    if (!extracted) {
+      setError("Please enter a valid Flipkart product link (flipkart.com or dl.flipkart.com).");
+      return;
+    }
+    const targetUrl = extracted.trim();
+    if (extracted !== url) {
       setUrl(extracted);
     }
 

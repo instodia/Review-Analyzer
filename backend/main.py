@@ -86,6 +86,15 @@ def test_key(req: TestKeyRequest):
 async def analyze_url(req: AnalyzeUrlRequest):
     await _verify_recaptcha(req.recaptcha_token)
 
+    # Ensure an AI API key is available before spending ScraperAPI credits
+    if req.provider == "gemini" and not (
+        (req.api_key or "").strip() or os.getenv("GEMINI_API_KEY", "").strip()
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Gemini API key is required. Configure it in Settings first.",
+        )
+
     try:
         product, reviews = await scrape_flipkart_reviews(req.url, max_pages=req.max_pages)
     except ScraperBlockedError as exc:

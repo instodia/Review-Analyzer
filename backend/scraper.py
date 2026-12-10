@@ -345,8 +345,32 @@ async def _fetch_page(
     return resp, str(resp.url)
 
 
+def _validate_flipkart_input_url(normalized: str) -> None:
+    """Validate that the URL is a real Flipkart link before making any network/ScraperAPI call."""
+    parsed = urlparse(normalized)
+    host = parsed.netloc.lower().split(":")[0]
+    if parsed.scheme not in ("http", "https") or not host:
+        raise ScraperError("Invalid URL. Please enter a valid Flipkart product link.")
+
+    is_flipkart_host = (
+        host == "flipkart.com"
+        or host.endswith(".flipkart.com")
+        or host == "fkrt.it"
+        or host.endswith(".fkrt.it")
+    )
+    if not is_flipkart_host:
+        raise ScraperError("Only Flipkart links (flipkart.com / dl.flipkart.com / fkrt.it) are supported.")
+
+    is_short_link = host in ("dl.flipkart.com", "fkrt.it") or parsed.path.startswith("/s/")
+    if not is_short_link and "/p/" not in parsed.path and "/product-reviews/" not in parsed.path:
+        raise ScraperError(
+            "Please enter a valid Flipkart product link (containing /p/ or /product-reviews/)."
+        )
+
+
 async def scrape_flipkart_reviews(url: str, max_pages: int = 3) -> Tuple[ProductInfo, List[ReviewItem]]:
     normalized = _normalize_flipkart_url(url)
+    _validate_flipkart_input_url(normalized)
     scraper_api_key = os.getenv("SCRAPER_API_KEY", "").strip()
 
     async with httpx.AsyncClient(
