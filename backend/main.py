@@ -34,6 +34,14 @@ app.add_middleware(
 )
 
 
+@app.middleware("http")
+async def add_frame_protection_headers(request, call_next):
+    response = await call_next(request)
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Content-Security-Policy"] = "frame-ancestors 'none'"
+    return response
+
+
 @app.get("/api/health")
 def health_check():
     site_key = os.getenv("RECAPTCHA_SITE_KEY", "").strip()
