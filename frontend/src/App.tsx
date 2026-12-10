@@ -311,7 +311,7 @@ export default function App() {
     }
 
     if (health?.recaptcha_enabled && !recaptchaToken) {
-      setError("Please complete the reCAPTCHA checkbox first.");
+      setError("Please complete the reCAPTCHA check.");
       return;
     }
 
@@ -575,9 +575,9 @@ export default function App() {
           </form>
 
           {error && (
-            <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200">
+            <div className="mt-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200 sm:gap-2.5 sm:p-3.5 sm:text-sm">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500 dark:text-rose-400" />
-              <span className="break-all">{error}</span>
+              <span className="break-words">{error}</span>
             </div>
           )}
         </section>
